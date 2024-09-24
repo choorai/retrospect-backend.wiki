@@ -20,64 +20,80 @@ Rest Docs의 동작 방식은 크게 2가지 방식으로 동작을 합니다.
 2. 생성된 snippet을 Asciidoctor가 문서로 제작
 
 ## 문서 작성 법
-예시) 강의 불러오기
+예시) 회고 룸 생성하기
 ```java
 // security 인증 정보를 처리하기 위해 추가한 어노테이션
-@WithMockUser(roles = "USER")
-@DisplayName("모든 강의 목록을 가져온다.")
+@DisplayName("회고룸 생성 api 문서 테스트")
 @Test
-void get_all_lecture() throws Exception {
+void create_api() throws Exception {
     // given
-    given(lectureService.getLectures())
-        .willReturn(List.of(new LectureResponse(1L, "강의1"), new LectureResponse(2L, "강의2")));
+    final CreateRequest request = new CreateRequest("1주차 개발 회고", "1주차 동안 부족했던 점, 개선할 점 회고", "KPT", "01:00:00");
+    final CreateResponse response = new CreateResponse("17dbc794-c5a8-4b55-bc16-a3a678cae452");
 
+    given(retrospectRoomService.create(any(CreateRequest.class)))
+        .willReturn(response);
     // when
+    final ResultActions result = this.mockMvc.perform(
+        post("/retrospect-room/")
+            .content(objectMapper.writeValueAsString(request))
+            .contentType(MediaType.APPLICATION_JSON)
+            .accept(MediaType.APPLICATION_JSON)
+    );
+
     // then
-    mockMvc.perform(get("/lectures")
-                        // 인증이 필요한 요청에 대해서는 꼭 추가하기
-                        .header(HttpHeaders.AUTHORIZATION, "멤버토큰"))
-        .andDo(print())
-                        // identifier
-        .andDo(document("lectures",
-                        // 이 부분은 requst와 response 결과물을 나타내는 방식인데 이는 자유롭게 커스텀이 가능하다.
-                        preprocessRequest(prettyPrint()),
-                        preprocessResponse(prettyPrint())))
-        .andExpect(status().isOk());
+    result.andExpect(status().isCreated())
+        .andDo(document("retrospect-room-create",
+            getDocumentRequest(),
+            getDocumentResponse(),
+            requestFields(
+                fieldWithPath("subject").type(JsonFieldType.STRING).description("회고 주제"),
+                fieldWithPath("details").type(JsonFieldType.STRING).description("회고 상세 내용"),
+                fieldWithPath("retrospectType").type(JsonFieldType.STRING).description("회고 종류"),
+                fieldWithPath("timeLimit").type(JsonFieldType.STRING).description("회고 제한 시간")
+            ),
+            responseFields(
+                fieldWithPath("share_link").type(JsonFieldType.STRING).description("회고 공유 링크")
+            )
+            ));
 }
 ```
 테스트가 통과하면 `build -> generated-snippets -> {설정한 identifier}` 에 snippet들이 생성됨
 
-![image](https://github.com/choorai/excuse-me-backend/assets/70303795/3e4e4bf3-c9e3-40ee-9662-e9e9da5bc795)
+![image](https://github.com/user-attachments/assets/70addaae-ecd8-4a94-9317-d3a60459a835)
 
 생선된 snippet들을 모아서 문서화 해주는 명령어를 작성
 
 `src -> docs -> asciidoc`에 `.adoc`파일을 생성
-ex) lecture.adoc
+ex) retrospect-room.adoc
 
 ```adoc
-= Lecture Api 문서
+= Retrospect-room Api 문서
 :doctype: book
 :icons: font
 :source-highlighter: highlightjs
 :toc: left
 :toclevels: 3
 
-== 강의 불러오기
+== 회고룸 생성하기
 
 === Request
 
-include::{snippets}/lectures/http-request.adoc[]
+include::{snippets}/retrospect-room-create/request-fields.adoc[]
+include::{snippets}/retrospect-room-create/http-request.adoc[]
 
 === Response
 
-include::{snippets}/lectures/http-response.adoc[]
-```
+include::{snippets}/retrospect-room-create/response-fields.adoc[]
+include::{snippets}/retrospect-room-create/http-response.adoc[]
 
+```
 이후 터미널에 `./gradlew asciidoctor`를 실행하면 `build -> docs -> asciidoc`에 문서가 생성됨
 
-![image](https://github.com/choorai/excuse-me-backend/assets/70303795/424cb36b-f9d6-45b6-966f-f8c937a2af40)
+![image](https://github.com/user-attachments/assets/8f646e0b-3e95-49d5-93b5-1857fd584f74)
+
 
 ### 최종 결과물
 
-![image](https://github.com/choorai/excuse-me-backend/assets/70303795/b7b6f3a7-6259-46c6-a1d1-1ddd8e7fe954)
+![image](https://github.com/user-attachments/assets/542d5d0e-f1f1-4b8b-9ba0-36d0c176bd4d)
+
 
