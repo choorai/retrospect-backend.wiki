@@ -22,7 +22,6 @@ Rest Docs의 동작 방식은 크게 2가지 방식으로 동작을 합니다.
 ## 문서 작성 법
 예시) 회고 룸 생성하기
 ```java
-// security 인증 정보를 처리하기 위해 추가한 어노테이션
 @DisplayName("회고룸 생성 api 문서 테스트")
 @Test
 void create_api() throws Exception {
